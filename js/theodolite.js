@@ -15,9 +15,29 @@
   const HIT_RADIUS = 38;
   const MOVE_SPEED = 240;
   const ROTATE_SPEED = 1.9;
+  const BEAM_MAX_LEN = 1400;
+  const TARGET_RADIUS = 22;
+
+  function clampAngle(angle, min, max) {
+    return Math.max(min, Math.min(max, angle));
+  }
+
+  function rayCircleIntersect(ox, oy, dx, dy, cx, cy, r) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return -1;
+    const t = (-b - Math.sqrt(disc)) / 2;
+    return t >= 0 ? t : -1;
+  }
 
   const TheodoliteSystem = {
     units: [],
+    targets: [],
+    beams: [],
+    alignedCount: 0,
     selectedIndex: 0,
     dragging: false,
     dragOffset: { x: 0, y: 0 },
@@ -25,20 +45,88 @@
     dragValid: true,
     feedback: { text: "", color: COLORS.cyan, timer: 0 },
 
-    /** Populate interactive theodolites from the active level layout. */
+    /** Populate interactive theodolites & target anodes from the active level layout. */
     loadLevel(level) {
-      const layout = Game.Environment ? Game.Environment.getLayout(level) : { theodolites: [] };
-      this.units = (layout.theodolites || []).map((t, i) => ({
+      const layout = Game.Environment ? Game.Environment.getLayout(level) : { theodolites: [], anodes: [] };
+      this.units = (layout.theodolites || []).map((t, i) => {
+        const base = t.angle;
+        return {
+          id: i + 1,
+          x: t.x,
+          y: t.y,
+          angle: base,
+          minAngle: base - 1.35,
+          maxAngle: base + 1.35,
+          scale: t.scale || 1,
+        };
+      });
+
+      this.targets = (layout.anodes || []).map((a, i) => ({
         id: i + 1,
-        x: t.x,
-        y: t.y,
-        angle: t.angle,
-        scale: t.scale || 1,
+        x: a.x,
+        y: a.y + a.h - 8,
+        r: TARGET_RADIUS,
+        hit: false,
       }));
+
+      this.beams = [];
+      this.alignedCount = 0;
       this.selectedIndex = this.units.length > 0 ? 0 : -1;
       this.dragging = false;
       this.dragValid = true;
+      this.recomputeBeams();
       this.setFeedback(`SECTOR ${level} READY`, COLORS.cyan, 1.2);
+    },
+
+    /** Cast laser beams from each theodolite lens and evaluate target alignment. */
+    recomputeBeams() {
+      this.targets.forEach((tgt) => {
+        tgt.hit = false;
+      });
+
+      this.beams = this.units.map((u) => {
+        const ox = u.x;
+        const oy = u.y - 38;
+        const dx = Math.cos(u.angle);
+        const dy = Math.sin(u.angle);
+
+        let bestT = BEAM_MAX_LEN;
+        let hitTarget = null;
+
+        this.targets.forEach((tgt) => {
+          const dist = rayCircleIntersect(ox, oy, dx, dy, tgt.x, tgt.y, tgt.r);
+          if (dist >= 0 && dist < bestT) {
+            bestT = dist;
+            hitTarget = tgt;
+          }
+        });
+
+        if (hitTarget) {
+          hitTarget.hit = true;
+        }
+
+        return {
+          unitId: u.id,
+          ox,
+          oy,
+          ex: ox + dx * bestT,
+          ey: oy + dy * bestT,
+          hit: Boolean(hitTarget),
+          targetId: hitTarget ? hitTarget.id : null,
+        };
+      });
+
+      const prevAligned = this.alignedCount;
+      this.alignedCount = this.targets.filter((t) => t.hit).length;
+      if (Game.State && Game.State.data) {
+        Game.State.data.score = this.alignedCount * 100;
+      }
+
+      if (this.alignedCount > prevAligned) {
+        this.setFeedback("TARGET LOCKED", "#38f9d7", 0.95);
+      } else if (this.alignedCount < prevAligned) {
+        this.setFeedback("ALIGNMENT LOST", "#ff9e1b", 0.75);
+      }
     },
 
     getSelected() {
@@ -194,14 +282,74 @@
       }
 
       if (rot !== 0) {
-        selected.angle += rot * ROTATE_SPEED * precision * dt;
+        const nextAngle = selected.angle + rot * ROTATE_SPEED * precision * dt;
+        const clamped = clampAngle(nextAngle, selected.minAngle, selected.maxAngle);
+        if (clamped !== nextAngle) {
+          this.setFeedback("ROTATION LIMIT", COLORS.amber, 0.35);
+        }
+        selected.angle = clamped;
       }
+
+      this.recomputeBeams();
     },
 
     render(ctx, state) {
       const level = state.level || 1;
       const theme = Game.Environment.getTheme(level);
       const t = state.time || 0;
+
+      // Render anode target receptors
+      this.targets.forEach((tgt) => {
+        const pulse = 1 + Math.sin(t * 4.5 + tgt.id) * 0.1;
+        const col = tgt.hit ? COLORS.cyan : COLORS.amber;
+
+        ctx.save();
+        ctx.translate(tgt.x, tgt.y);
+
+        // Outer halo
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = tgt.hit ? 0.9 : 0.45;
+        ctx.lineWidth = tgt.hit ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, tgt.r * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner core
+        ctx.fillStyle = col;
+        ctx.globalAlpha = tgt.hit ? 0.85 : 0.25;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = tgt.hit ? 18 : 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, tgt.hit ? 9 : 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+      });
+
+      // Render laser beams with lock / miss visual feedback
+      this.beams.forEach((b) => {
+        const beamColor = b.hit ? COLORS.cyan : "#ff9e1b";
+        ctx.save();
+        ctx.lineCap = "round";
+
+        // Soft outer beam glow
+        ctx.strokeStyle = beamColor;
+        ctx.globalAlpha = b.hit ? 0.42 : 0.24;
+        ctx.lineWidth = b.hit ? 9 : 6;
+        ctx.beginPath();
+        ctx.moveTo(b.ox, b.oy);
+        ctx.lineTo(b.ex, b.ey);
+        ctx.stroke();
+
+        // Crisp inner core
+        ctx.globalAlpha = b.hit ? 0.95 : 0.7;
+        ctx.lineWidth = b.hit ? 2.6 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(b.ox, b.oy);
+        ctx.lineTo(b.ex, b.ey);
+        ctx.stroke();
+        ctx.restore();
+      });
 
       // Highlight valid platform placement zones while dragging
       if (this.dragging) {
@@ -231,6 +379,13 @@
 
           ctx.save();
           ctx.translate(u.x, u.y - 26);
+
+          // Rotation limit arc indicator
+          ctx.strokeStyle = "rgba(255, 176, 32, 0.35)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, -12, HIT_RADIUS + 14, u.minAngle, u.maxAngle);
+          ctx.stroke();
 
           // Selection boundary ring
           const pulse = 1 + Math.sin(t * 4) * 0.05;
@@ -262,6 +417,27 @@
           ctx.restore();
         }
       });
+
+      // Top-center alignment status pill
+      const statusText = `ALIGNED: ${this.alignedCount} / ${this.targets.length}`;
+      const allLocked = this.targets.length > 0 && this.alignedCount === this.targets.length;
+      const pillColor = allLocked ? COLORS.cyan : COLORS.amber;
+      ctx.save();
+      ctx.font = "bold 12px ui-monospace, Consolas, monospace";
+      const sw = ctx.measureText(statusText).width;
+      const sx = LOGICAL_WIDTH / 2 - sw / 2 - 14;
+      ctx.fillStyle = "rgba(7, 12, 22, 0.82)";
+      ctx.strokeStyle = pillColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(sx, 16, sw + 28, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = pillColor;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(statusText, LOGICAL_WIDTH / 2, 29);
+      ctx.restore();
 
       // Interaction feedback toast at bottom-center of logical stage
       if (this.feedback.timer > 0 && this.feedback.text) {
