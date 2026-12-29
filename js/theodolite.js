@@ -21,10 +21,7 @@
 
   // Optical reflector mirrors per sector for laser bouncing
   const LEVEL_MIRRORS = {
-    1: [
-      { x: 490, y: 310, angle: 0.42, len: 96 },
-      { x: 820, y: 330, angle: -0.58, len: 96 },
-    ],
+    1: [],
     2: [
       { x: 410, y: 295, angle: 0.52, len: 92 },
       { x: 655, y: 235, angle: -0.25, len: 100 },
@@ -40,8 +37,8 @@
   // Angled bumper walls (reinforced reflective deflectors) & solid blocker walls
   const LEVEL_BUMPER_WALLS = {
     1: [
-      { x: 640, y: 210, angle: 0.22, len: 120, kind: "bumper" },
-      { x: 265, y: 360, angle: 1.48, len: 110, kind: "solid" },
+      // Single angled bumper centered over the chasm for beginner reflection
+      { x: 640, y: 220, angle: 0.14, len: 150, kind: "bumper" },
     ],
     2: [
       { x: 540, y: 360, angle: -0.36, len: 112, kind: "bumper" },
@@ -448,13 +445,23 @@
 
       this.recomputeBeams();
 
-      // Update individual glass anode temperatures
+      // Complete level when all sector targets are aligned
+      if (this.targets.length > 0 && this.alignedCount === this.targets.length) {
+        this.setFeedback("SECTOR ALIGNED — COMPLETE!", "#38f9d7", 2.0);
+        if (Game.State && Game.Config.STATES) {
+          Game.State.setMode(Game.Config.STATES.LEVEL_COMPLETE);
+        }
+        return;
+      }
+
+      // Update individual glass anode temperatures (generous on Level 1)
       const heatCfg = Game.Config.ANODE_HEAT;
+      const heatScale = level === 1 ? 0.55 : level === 2 ? 0.85 : 1.0;
       let anyWarning = false;
       for (let i = 0; i < this.targets.length; i++) {
         const tgt = this.targets[i];
         if (tgt.hit) {
-          tgt.temp = Math.min(tgt.maxTemp, tgt.temp + heatCfg.HEAT_RATE * dt);
+          tgt.temp = Math.min(tgt.maxTemp, tgt.temp + heatCfg.HEAT_RATE * heatScale * dt);
         } else {
           tgt.temp = Math.max(0, tgt.temp - heatCfg.COOL_RATE * dt);
         }
@@ -477,11 +484,12 @@
         this.setFeedback("THERMAL WARNING", "#ff7b00", 0.35);
       }
 
-      // Continuous energy consumption tracking
+      // Continuous energy consumption tracking (generous on Level 1)
       const resCfg = Game.Config.RESOURCES;
+      const drainScale = level === 1 ? 0.45 : level === 2 ? 0.8 : 1.0;
       const res = Game.State.data.resources;
       if (res) {
-        const drain = (resCfg.BASE_DRAIN + this.alignedCount * resCfg.LOCK_DRAIN) * dt;
+        const drain = (resCfg.BASE_DRAIN + this.alignedCount * resCfg.LOCK_DRAIN) * drainScale * dt;
         res.energy = Math.max(0, res.energy - drain);
         const ratio = res.energy / res.maxEnergy;
         if (ratio <= resCfg.LOW_ENERGY_RATIO && ratio > 0 && this.feedback.timer <= 0.1) {

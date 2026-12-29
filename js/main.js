@@ -21,6 +21,7 @@
     const overlayLoading = document.getElementById("overlay-loading");
     const overlayMenu = document.getElementById("overlay-menu");
     const overlayPaused = document.getElementById("overlay-paused");
+    const overlayLevelComplete = document.getElementById("overlay-level-complete");
     const overlayGameOver = document.getElementById("overlay-gameover");
     const loadingBar = document.getElementById("loading-bar");
     const loadingStatus = document.getElementById("loading-status");
@@ -35,6 +36,9 @@
     const btnMenu = document.getElementById("btn-menu");
     const btnRetry = document.getElementById("btn-retry");
     const btnFailMenu = document.getElementById("btn-fail-menu");
+    const btnNextLevel = document.getElementById("btn-next-level");
+    const btnCompleteRetry = document.getElementById("btn-complete-retry");
+    const btnCompleteMenu = document.getElementById("btn-complete-menu");
     const levelButtons = Array.from(document.querySelectorAll(".lvl-btn"));
 
     const subModals = {
@@ -74,6 +78,7 @@
       overlayLoading.classList.toggle("hidden", mode !== STATES.LOADING);
       overlayMenu.classList.toggle("hidden", mode !== STATES.MENU);
       overlayPaused.classList.toggle("hidden", mode !== STATES.PAUSED);
+      overlayLevelComplete.classList.toggle("hidden", mode !== STATES.LEVEL_COMPLETE);
       overlayGameOver.classList.toggle("hidden", mode !== STATES.GAME_OVER);
       hud.classList.toggle("hidden", mode !== STATES.PLAYING && mode !== STATES.PAUSED);
       hudState.textContent = mode;
@@ -131,6 +136,13 @@
     btnMenu.addEventListener("click", () => Game.Engine.returnToMenu());
     btnRetry.addEventListener("click", () => Game.Engine.startGame());
     btnFailMenu.addEventListener("click", () => Game.Engine.returnToMenu());
+    btnNextLevel.addEventListener("click", () => {
+      const next = Game.State.data.level < 3 ? Game.State.data.level + 1 : 1;
+      Game.Engine.setLevel(next);
+      Game.Engine.startGame();
+    });
+    btnCompleteRetry.addEventListener("click", () => Game.Engine.startGame());
+    btnCompleteMenu.addEventListener("click", () => Game.Engine.returnToMenu());
     levelButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         Game.Engine.setLevel(Number(btn.dataset.level));

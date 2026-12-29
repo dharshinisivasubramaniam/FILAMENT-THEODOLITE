@@ -41,30 +41,24 @@
   // Level-specific platform & apparatus layouts (all share the same rendering fidelity)
   const LEVEL_LAYOUTS = {
     1: {
+      // Beginner layout: ONE deep chasm separating launch platform and target platform
       platforms: [
-        { x: 0, y: 540, w: 300, h: 180, trim: "cyan" },
-        { x: 380, y: 490, w: 220, h: 28, trim: "amber" },
-        { x: 680, y: 450, w: 210, h: 28, trim: "cyan" },
-        { x: 960, y: 520, w: 320, h: 200, trim: "blue" },
+        { x: 0, y: 520, w: 360, h: 200, trim: "cyan" },
+        { x: 920, y: 520, w: 360, h: 200, trim: "blue" },
       ],
       chambers: [
-        { x: 160, y: 240, w: 72, h: 220, color: "cyan" },
-        { x: 520, y: 170, w: 84, h: 240, color: "amber" },
-        { x: 1090, y: 210, w: 78, h: 230, color: "blue" },
+        { x: 120, y: 210, w: 74, h: 230, color: "cyan" },
+        { x: 1150, y: 210, w: 76, h: 230, color: "blue" },
       ],
       anodes: [
-        { x: 320, y: 90, h: 200, color: "blue" },
-        { x: 760, y: 70, h: 190, color: "purple" },
-        { x: 930, y: 100, h: 170, color: "cyan" },
+        { x: 1030, y: 120, h: 230, color: "cyan" },
       ],
       theodolites: [
-        { x: 110, y: 540, angle: -0.32, scale: 1 },
-        { x: 1160, y: 520, angle: Math.PI + 0.28, scale: 1 },
+        { x: 220, y: 520, angle: -0.52, scale: 1 },
       ],
       cables: [
-        { x1: 0, y1: 120, x2: 320, y2: 90, sag: 42 },
-        { x1: 320, y1: 90, x2: 760, y2: 70, sag: 55 },
-        { x1: 760, y1: 70, x2: 1280, y2: 130, sag: 48 },
+        { x1: 0, y1: 110, x2: 640, y2: 140, sag: 40 },
+        { x1: 640, y1: 140, x2: 1280, y2: 110, sag: 42 },
       ],
     },
     2: {
