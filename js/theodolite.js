@@ -50,6 +50,7 @@
       { x: 495, y: 215, angle: 0.28, len: 118, kind: "bumper" },
       { x: 790, y: 365, angle: -0.32, len: 118, kind: "bumper" },
       { x: 1020, y: 350, angle: 1.44, len: 115, kind: "solid" },
+      { x: 560, y: 405, angle: 1.52, len: 96, kind: "solid" },
     ],
   };
 
@@ -106,7 +107,8 @@
         y: a.y + a.h - 8,
         r: TARGET_RADIUS,
         hit: false,
-        temp: 0,
+        // Pre-warm Level 3 anodes for immediate thermal management pressure
+        temp: level === 3 ? 18 + (i % 3) * 8 : 0,
         maxTemp: Game.Config.ANODE_HEAT.MAX_TEMP,
         overheated: false,
       }));
