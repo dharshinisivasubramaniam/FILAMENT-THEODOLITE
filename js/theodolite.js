@@ -16,7 +16,26 @@
   const MOVE_SPEED = 240;
   const ROTATE_SPEED = 1.9;
   const BEAM_MAX_LEN = 1400;
+  const MAX_BOUNCES = 4;
   const TARGET_RADIUS = 22;
+
+  // Optical reflector mirrors per sector for laser bouncing
+  const LEVEL_MIRRORS = {
+    1: [
+      { x: 490, y: 310, angle: 0.42, len: 96 },
+      { x: 820, y: 330, angle: -0.58, len: 96 },
+    ],
+    2: [
+      { x: 410, y: 295, angle: 0.52, len: 92 },
+      { x: 655, y: 235, angle: -0.25, len: 100 },
+      { x: 940, y: 310, angle: -0.62, len: 92 },
+    ],
+    3: [
+      { x: 380, y: 270, angle: 0.48, len: 94 },
+      { x: 640, y: 320, angle: -0.18, len: 104 },
+      { x: 920, y: 265, angle: -0.52, len: 94 },
+    ],
+  };
 
   function clampAngle(angle, min, max) {
     return Math.max(min, Math.min(max, angle));
@@ -33,9 +52,46 @@
     return t >= 0 ? t : -1;
   }
 
+  /** Ray-segment intersection for optical mirror reflection. */
+  function raySegmentIntersect(ox, oy, dx, dy, x1, y1, x2, y2) {
+    const sx = x2 - x1;
+    const sy = y2 - y1;
+    const denom = dx * sy - dy * sx;
+    if (Math.abs(denom) < 1e-6) return null;
+
+    const qx = x1 - ox;
+    const qy = y1 - oy;
+    const t = (qx * sy - qy * sx) / denom;
+    const u = (qx * dy - qy * dx) / denom;
+
+    if (t > 0.5 && u >= 0 && u <= 1) {
+      // Unit normal perpendicular to mirror segment
+      const len = Math.hypot(sx, sy) || 1;
+      let nx = -sy / len;
+      let ny = sx / len;
+      // Flip normal to face incoming ray
+      if (dx * nx + dy * ny > 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      return { t, nx, ny };
+    }
+    return null;
+  }
+
+  /** Law of reflection: r = d - 2(d · n)n */
+  function reflectVector(dx, dy, nx, ny) {
+    const dot = dx * nx + dy * ny;
+    return {
+      dx: dx - 2 * dot * nx,
+      dy: dy - 2 * dot * ny,
+    };
+  }
+
   const TheodoliteSystem = {
     units: [],
     targets: [],
+    mirrors: [],
     beams: [],
     alignedCount: 0,
     selectedIndex: 0,
@@ -45,7 +101,7 @@
     dragValid: true,
     feedback: { text: "", color: COLORS.cyan, timer: 0 },
 
-    /** Populate interactive theodolites & target anodes from the active level layout. */
+    /** Populate interactive theodolites, mirrors & target anodes from the active level layout. */
     loadLevel(level) {
       const layout = Game.Environment ? Game.Environment.getLayout(level) : { theodolites: [], anodes: [] };
       this.units = (layout.theodolites || []).map((t, i) => {
@@ -69,6 +125,24 @@
         hit: false,
       }));
 
+      this.mirrors = (LEVEL_MIRRORS[level] || []).map((m, i) => {
+        const half = m.len / 2;
+        const cos = Math.cos(m.angle);
+        const sin = Math.sin(m.angle);
+        return {
+          id: i + 1,
+          x: m.x,
+          y: m.y,
+          angle: m.angle,
+          len: m.len,
+          x1: m.x - cos * half,
+          y1: m.y - sin * half,
+          x2: m.x + cos * half,
+          y2: m.y + sin * half,
+          hit: false,
+        };
+      });
+
       this.beams = [];
       this.alignedCount = 0;
       this.selectedIndex = this.units.length > 0 ? 0 : -1;
@@ -78,39 +152,81 @@
       this.setFeedback(`SECTOR ${level} READY`, COLORS.cyan, 1.2);
     },
 
-    /** Cast laser beams from each theodolite lens and evaluate target alignment. */
+    /** Cast multi-bounce laser trails from each theodolite using the law of reflection. */
     recomputeBeams() {
       this.targets.forEach((tgt) => {
         tgt.hit = false;
       });
+      this.mirrors.forEach((m) => {
+        m.hit = false;
+      });
 
       this.beams = this.units.map((u) => {
-        const ox = u.x;
-        const oy = u.y - 38;
-        const dx = Math.cos(u.angle);
-        const dy = Math.sin(u.angle);
+        let ox = u.x;
+        let oy = u.y - 38;
+        let dx = Math.cos(u.angle);
+        let dy = Math.sin(u.angle);
 
-        let bestT = BEAM_MAX_LEN;
+        const points = [{ x: ox, y: oy }];
+        const bounces = [];
         let hitTarget = null;
 
-        this.targets.forEach((tgt) => {
-          const dist = rayCircleIntersect(ox, oy, dx, dy, tgt.x, tgt.y, tgt.r);
-          if (dist >= 0 && dist < bestT) {
-            bestT = dist;
-            hitTarget = tgt;
-          }
-        });
+        for (let bounce = 0; bounce <= MAX_BOUNCES; bounce++) {
+          let bestT = BEAM_MAX_LEN;
+          let hitKind = "none";
+          let hitMirror = null;
+          let hitNormal = null;
+          let localTarget = null;
 
-        if (hitTarget) {
-          hitTarget.hit = true;
+          // Check targets
+          this.targets.forEach((tgt) => {
+            const dist = rayCircleIntersect(ox, oy, dx, dy, tgt.x, tgt.y, tgt.r);
+            if (dist >= 0 && dist < bestT) {
+              bestT = dist;
+              hitKind = "target";
+              localTarget = tgt;
+            }
+          });
+
+          // Check mirrors
+          this.mirrors.forEach((m) => {
+            const res = raySegmentIntersect(ox, oy, dx, dy, m.x1, m.y1, m.x2, m.y2);
+            if (res && res.t < bestT) {
+              bestT = res.t;
+              hitKind = "mirror";
+              hitMirror = m;
+              hitNormal = { nx: res.nx, ny: res.ny };
+            }
+          });
+
+          const ex = ox + dx * bestT;
+          const ey = oy + dy * bestT;
+          points.push({ x: ex, y: ey });
+
+          if (hitKind === "target" && localTarget) {
+            localTarget.hit = true;
+            hitTarget = localTarget;
+            break;
+          }
+
+          if (hitKind === "mirror" && hitMirror && hitNormal) {
+            hitMirror.hit = true;
+            bounces.push({ x: ex, y: ey });
+            const refl = reflectVector(dx, dy, hitNormal.nx, hitNormal.ny);
+            ox = ex + refl.dx * 1.5;
+            oy = ey + refl.dy * 1.5;
+            dx = refl.dx;
+            dy = refl.dy;
+            continue;
+          }
+
+          break;
         }
 
         return {
           unitId: u.id,
-          ox,
-          oy,
-          ex: ox + dx * bestT,
-          ey: oy + dy * bestT,
+          points,
+          bounces,
           hit: Boolean(hitTarget),
           targetId: hitTarget ? hitTarget.id : null,
         };
@@ -326,28 +442,73 @@
         ctx.restore();
       });
 
-      // Render laser beams with lock / miss visual feedback
-      this.beams.forEach((b) => {
-        const beamColor = b.hit ? COLORS.cyan : "#ff9e1b";
+      // Render optical reflector mirrors
+      this.mirrors.forEach((m) => {
+        const col = m.hit ? COLORS.cyan : "#93c5fd";
         ctx.save();
         ctx.lineCap = "round";
 
-        // Soft outer beam glow
+        // Outer metallic frame
+        ctx.strokeStyle = COLORS.metalLight;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(m.x1, m.y1);
+        ctx.lineTo(m.x2, m.y2);
+        ctx.stroke();
+
+        // Reflective glass surface
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = m.hit ? 16 : 6;
+        ctx.beginPath();
+        ctx.moveTo(m.x1, m.y1);
+        ctx.lineTo(m.x2, m.y2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+      });
+
+      // Render continuous multi-bounce laser trails with reflection sparks
+      this.beams.forEach((b) => {
+        if (!b.points || b.points.length < 2) return;
+        const beamColor = b.hit ? COLORS.cyan : "#ff9e1b";
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Soft outer beam trail glow
         ctx.strokeStyle = beamColor;
         ctx.globalAlpha = b.hit ? 0.42 : 0.24;
-        ctx.lineWidth = b.hit ? 9 : 6;
+        ctx.lineWidth = b.hit ? 10 : 6;
         ctx.beginPath();
-        ctx.moveTo(b.ox, b.oy);
-        ctx.lineTo(b.ex, b.ey);
+        ctx.moveTo(b.points[0].x, b.points[0].y);
+        for (let i = 1; i < b.points.length; i++) {
+          ctx.lineTo(b.points[i].x, b.points[i].y);
+        }
         ctx.stroke();
 
         // Crisp inner core
-        ctx.globalAlpha = b.hit ? 0.95 : 0.7;
-        ctx.lineWidth = b.hit ? 2.6 : 1.8;
+        ctx.globalAlpha = b.hit ? 0.96 : 0.78;
+        ctx.lineWidth = b.hit ? 2.8 : 1.9;
         ctx.beginPath();
-        ctx.moveTo(b.ox, b.oy);
-        ctx.lineTo(b.ex, b.ey);
+        ctx.moveTo(b.points[0].x, b.points[0].y);
+        for (let i = 1; i < b.points.length; i++) {
+          ctx.lineTo(b.points[i].x, b.points[i].y);
+        }
         ctx.stroke();
+
+        // Reflection spark nodes at mirror bounce points
+        b.bounces.forEach((pt) => {
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = "#ffffff";
+          ctx.shadowColor = beamColor;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.shadowBlur = 0;
         ctx.restore();
       });
 
