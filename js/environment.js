@@ -162,6 +162,7 @@
 
       this.drawDeepChasm(ctx, theme, t);
       this.drawDistantTrusses(ctx, theme);
+      this.drawChasmFog(ctx, theme, t);
       this.drawAmbientLightShafts(ctx, theme, t);
       this.drawCables(ctx, layout.cables, t);
 
@@ -262,6 +263,29 @@
       ctx.fillRect(0, 0, LOGICAL_WIDTH, 34);
       ctx.fillStyle = "rgba(56, 249, 215, 0.14)";
       ctx.fillRect(0, 33, LOGICAL_WIDTH, 2);
+
+      // Faint deep-chasm catwalk silhouette for vertical depth
+      ctx.fillStyle = "rgba(8, 13, 24, 0.65)";
+      ctx.fillRect(0, LOGICAL_HEIGHT - 64, LOGICAL_WIDTH, 6);
+      ctx.restore();
+    },
+
+    drawChasmFog(ctx, theme, t) {
+      ctx.save();
+      const bands = [
+        { y: LOGICAL_HEIGHT - 130, h: 130, alpha: 0.14, speed: 0.45 },
+        { y: LOGICAL_HEIGHT - 80, h: 90, alpha: 0.22, speed: -0.6 },
+      ];
+      bands.forEach((b, i) => {
+        const shift = Math.sin(t * b.speed + i) * 30;
+        const grad = ctx.createLinearGradient(0, b.y, 0, LOGICAL_HEIGHT);
+        grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+        grad.addColorStop(0.6, i === 0 ? theme.chasmGlow : theme.ambientPurple);
+        grad.addColorStop(1, "rgba(3, 6, 14, 0.72)");
+        ctx.globalAlpha = b.alpha + 0.08;
+        ctx.fillStyle = grad;
+        ctx.fillRect(shift - 40, b.y, LOGICAL_WIDTH + 80, b.h);
+      });
       ctx.restore();
     },
 
@@ -425,8 +449,11 @@
       const trim = resolveGlowColor(plat.trim);
 
       ctx.save();
-      // Support struts descending into the deep chasm
-      ctx.fillStyle = "#0e1626";
+      // Support struts descending into the deep chasm with depth fade
+      const strutGrad = ctx.createLinearGradient(0, y + h, 0, LOGICAL_HEIGHT);
+      strutGrad.addColorStop(0, "#142038");
+      strutGrad.addColorStop(1, "#04070e");
+      ctx.fillStyle = strutGrad;
       ctx.fillRect(x + 22, y + h, 18, LOGICAL_HEIGHT - (y + h));
       ctx.fillRect(x + w - 40, y + h, 18, LOGICAL_HEIGHT - (y + h));
 
@@ -438,12 +465,34 @@
       ctx.fillStyle = bodyGrad;
       ctx.fillRect(x, y, w, h);
 
+      // Platform boundary guardrails on chasm edges
+      ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+      ctx.fillRect(x, y - 10, 4, 10);
+      ctx.fillRect(x + w - 4, y - 10, 4, 10);
+
+      // Blinking amber/red chasm warning lights at platform corners
+      const blink = 0.45 + 0.55 * Math.abs(Math.sin(t * 2.8 + x * 0.02));
+      ctx.fillStyle = `rgba(255, 176, 32, ${blink})`;
+      ctx.shadowColor = COLORS.amberGlow;
+      ctx.shadowBlur = 10 * blink;
+      ctx.beginPath();
+      ctx.arc(x + 6, y - 10, 3, 0, Math.PI * 2);
+      ctx.arc(x + w - 6, y - 10, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
       // Top glowing edge strip
       ctx.fillStyle = trim;
       ctx.shadowColor = trim;
       ctx.shadowBlur = 10 + Math.sin(t * 2) * 3;
       ctx.fillRect(x, y, w, 3);
       ctx.shadowBlur = 0;
+
+      // Subtle caution tick strip near chasm lip
+      ctx.fillStyle = "rgba(255, 176, 32, 0.28)";
+      for (let cx = x + 6; cx < x + w - 12; cx += 18) {
+        ctx.fillRect(cx, y + 4, 8, 2);
+      }
 
       // Rivets & industrial deck panels
       ctx.fillStyle = "rgba(8, 13, 22, 0.55)";
