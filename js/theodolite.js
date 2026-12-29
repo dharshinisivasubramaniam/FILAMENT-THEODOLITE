@@ -37,6 +37,24 @@
     ],
   };
 
+  // Angled bumper walls (reinforced reflective deflectors) & solid blocker walls
+  const LEVEL_BUMPER_WALLS = {
+    1: [
+      { x: 640, y: 210, angle: 0.22, len: 120, kind: "bumper" },
+      { x: 265, y: 360, angle: 1.48, len: 110, kind: "solid" },
+    ],
+    2: [
+      { x: 540, y: 360, angle: -0.36, len: 112, kind: "bumper" },
+      { x: 785, y: 280, angle: 0.34, len: 108, kind: "bumper" },
+      { x: 345, y: 410, angle: 1.52, len: 105, kind: "solid" },
+    ],
+    3: [
+      { x: 495, y: 215, angle: 0.28, len: 118, kind: "bumper" },
+      { x: 790, y: 365, angle: -0.32, len: 118, kind: "bumper" },
+      { x: 1020, y: 350, angle: 1.44, len: 115, kind: "solid" },
+    ],
+  };
+
   function clampAngle(angle, min, max) {
     return Math.max(min, Math.min(max, angle));
   }
@@ -92,6 +110,7 @@
     units: [],
     targets: [],
     mirrors: [],
+    bumpers: [],
     beams: [],
     alignedCount: 0,
     selectedIndex: 0,
@@ -143,6 +162,25 @@
         };
       });
 
+      this.bumpers = (LEVEL_BUMPER_WALLS[level] || []).map((w, i) => {
+        const half = w.len / 2;
+        const cos = Math.cos(w.angle);
+        const sin = Math.sin(w.angle);
+        return {
+          id: i + 1,
+          x: w.x,
+          y: w.y,
+          angle: w.angle,
+          len: w.len,
+          kind: w.kind || "bumper",
+          x1: w.x - cos * half,
+          y1: w.y - sin * half,
+          x2: w.x + cos * half,
+          y2: w.y + sin * half,
+          hit: false,
+        };
+      });
+
       this.beams = [];
       this.alignedCount = 0;
       this.selectedIndex = this.units.length > 0 ? 0 : -1;
@@ -159,6 +197,9 @@
       });
       this.mirrors.forEach((m) => {
         m.hit = false;
+      });
+      this.bumpers.forEach((w) => {
+        w.hit = false;
       });
 
       this.beams = this.units.map((u) => {
@@ -199,6 +240,17 @@
             }
           });
 
+          // Check angled bumper walls (reflective) and solid blocker walls
+          this.bumpers.forEach((w) => {
+            const res = raySegmentIntersect(ox, oy, dx, dy, w.x1, w.y1, w.x2, w.y2);
+            if (res && res.t < bestT) {
+              bestT = res.t;
+              hitKind = w.kind === "solid" ? "solid" : "bumper";
+              hitMirror = w;
+              hitNormal = { nx: res.nx, ny: res.ny };
+            }
+          });
+
           const ex = ox + dx * bestT;
           const ey = oy + dy * bestT;
           points.push({ x: ex, y: ey });
@@ -209,12 +261,19 @@
             break;
           }
 
-          if (hitKind === "mirror" && hitMirror && hitNormal) {
+          if (hitKind === "solid" && hitMirror) {
+            hitMirror.hit = true;
+            bounces.push({ x: ex, y: ey });
+            break;
+          }
+
+          if ((hitKind === "mirror" || hitKind === "bumper") && hitMirror && hitNormal) {
             hitMirror.hit = true;
             bounces.push({ x: ex, y: ey });
             const refl = reflectVector(dx, dy, hitNormal.nx, hitNormal.ny);
-            ox = ex + refl.dx * 1.5;
-            oy = ey + refl.dy * 1.5;
+            // Push slightly along the facing normal so beams never tunnel or self-hit the wall
+            ox = ex + hitNormal.nx * 1.5;
+            oy = ey + hitNormal.ny * 1.5;
             dx = refl.dx;
             dy = refl.dy;
             continue;
@@ -464,6 +523,35 @@
         ctx.beginPath();
         ctx.moveTo(m.x1, m.y1);
         ctx.lineTo(m.x2, m.y2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+      });
+
+      // Render angled bumper walls & solid blocker walls
+      this.bumpers.forEach((w) => {
+        const isSolid = w.kind === "solid";
+        const stripCol = isSolid ? (w.hit ? "#ff5c77" : "#64748b") : w.hit ? COLORS.amber : "#a78bfa";
+
+        ctx.save();
+        ctx.lineCap = "butt";
+
+        // Heavy reinforced housing
+        ctx.strokeStyle = isSolid ? "#1e293b" : "#25334f";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
+
+        // Active bumper / bulkhead energy strip
+        ctx.strokeStyle = stripCol;
+        ctx.lineWidth = isSolid ? 3 : 4;
+        ctx.shadowColor = stripCol;
+        ctx.shadowBlur = w.hit ? 18 : 6;
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
         ctx.stroke();
         ctx.shadowBlur = 0;
         ctx.restore();
