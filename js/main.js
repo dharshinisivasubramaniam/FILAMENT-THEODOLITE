@@ -18,6 +18,7 @@
     const overlayLoading = document.getElementById("overlay-loading");
     const overlayMenu = document.getElementById("overlay-menu");
     const overlayPaused = document.getElementById("overlay-paused");
+    const overlayGameOver = document.getElementById("overlay-gameover");
     const loadingBar = document.getElementById("loading-bar");
     const loadingStatus = document.getElementById("loading-status");
 
@@ -29,6 +30,8 @@
     const btnResume = document.getElementById("btn-resume");
     const btnRestart = document.getElementById("btn-restart");
     const btnMenu = document.getElementById("btn-menu");
+    const btnRetry = document.getElementById("btn-retry");
+    const btnFailMenu = document.getElementById("btn-fail-menu");
     const levelButtons = Array.from(document.querySelectorAll(".lvl-btn"));
 
     const subModals = {
@@ -68,6 +71,7 @@
       overlayLoading.classList.toggle("hidden", mode !== STATES.LOADING);
       overlayMenu.classList.toggle("hidden", mode !== STATES.MENU);
       overlayPaused.classList.toggle("hidden", mode !== STATES.PAUSED);
+      overlayGameOver.classList.toggle("hidden", mode !== STATES.GAME_OVER);
       hud.classList.toggle("hidden", mode !== STATES.PLAYING && mode !== STATES.PAUSED);
       hudState.textContent = mode;
     };
@@ -110,10 +114,12 @@
       Game.State.data.settings.glow = settingGlow.checked;
     });
 
-    // Pause & HUD bindings
+    // Pause, Game Over & HUD bindings
     btnResume.addEventListener("click", () => Game.Engine.togglePause());
     btnRestart.addEventListener("click", () => Game.Engine.startGame());
     btnMenu.addEventListener("click", () => Game.Engine.returnToMenu());
+    btnRetry.addEventListener("click", () => Game.Engine.startGame());
+    btnFailMenu.addEventListener("click", () => Game.Engine.returnToMenu());
     levelButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         Game.Engine.setLevel(Number(btn.dataset.level));

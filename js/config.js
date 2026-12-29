@@ -75,6 +75,14 @@
       },
     ]),
 
+    // Glass anode thermal limits (configurable)
+    ANODE_HEAT: Object.freeze({
+      MAX_TEMP: 100,
+      WARNING_RATIO: 0.7,
+      HEAT_RATE: 18, // degrees/sec while exposed to laser
+      COOL_RATE: 12, // degrees/sec while unexposed
+    }),
+
     // Game states
     STATES: Object.freeze({
       LOADING: "LOADING",

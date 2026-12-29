@@ -142,6 +142,9 @@
         y: a.y + a.h - 8,
         r: TARGET_RADIUS,
         hit: false,
+        temp: 0,
+        maxTemp: Game.Config.ANODE_HEAT.MAX_TEMP,
+        overheated: false,
       }));
 
       this.mirrors = (LEVEL_MIRRORS[level] || []).map((m, i) => {
@@ -466,6 +469,35 @@
       }
 
       this.recomputeBeams();
+
+      // Update individual glass anode temperatures
+      const heatCfg = Game.Config.ANODE_HEAT;
+      let anyWarning = false;
+      for (let i = 0; i < this.targets.length; i++) {
+        const tgt = this.targets[i];
+        if (tgt.hit) {
+          tgt.temp = Math.min(tgt.maxTemp, tgt.temp + heatCfg.HEAT_RATE * dt);
+        } else {
+          tgt.temp = Math.max(0, tgt.temp - heatCfg.COOL_RATE * dt);
+        }
+
+        const ratio = tgt.temp / tgt.maxTemp;
+        if (ratio >= heatCfg.WARNING_RATIO && ratio < 1) {
+          anyWarning = true;
+        }
+        if (ratio >= 1) {
+          tgt.overheated = true;
+          this.setFeedback(`ANODE #${tgt.id} OVERHEAT!`, "#ff4d6d", 2.0);
+          if (Game.State && Game.Config.STATES) {
+            Game.State.setMode(Game.Config.STATES.GAME_OVER);
+          }
+          break;
+        }
+      }
+
+      if (anyWarning && this.feedback.timer <= 0.1) {
+        this.setFeedback("THERMAL WARNING", "#ff7b00", 0.35);
+      }
     },
 
     render(ctx, state) {
@@ -473,31 +505,58 @@
       const theme = Game.Environment.getTheme(level);
       const t = state.time || 0;
 
-      // Render anode target receptors
+      // Render anode target receptors & live thermal gauges
+      const warnRatio = Game.Config.ANODE_HEAT.WARNING_RATIO;
       this.targets.forEach((tgt) => {
-        const pulse = 1 + Math.sin(t * 4.5 + tgt.id) * 0.1;
-        const col = tgt.hit ? COLORS.cyan : COLORS.amber;
+        const ratio = tgt.temp / tgt.maxTemp;
+        const isWarn = ratio >= warnRatio;
+        const pulse = 1 + Math.sin(t * (isWarn ? 10 : 4.5) + tgt.id) * (isWarn ? 0.16 : 0.1);
+        const col = isWarn ? "#ff4d6d" : tgt.hit ? COLORS.cyan : COLORS.amber;
 
         ctx.save();
         ctx.translate(tgt.x, tgt.y);
 
         // Outer halo
         ctx.strokeStyle = col;
-        ctx.globalAlpha = tgt.hit ? 0.9 : 0.45;
-        ctx.lineWidth = tgt.hit ? 2.5 : 1.5;
+        ctx.globalAlpha = tgt.hit || isWarn ? 0.92 : 0.45;
+        ctx.lineWidth = tgt.hit || isWarn ? 2.5 : 1.5;
         ctx.beginPath();
         ctx.arc(0, 0, tgt.r * pulse, 0, Math.PI * 2);
         ctx.stroke();
 
         // Inner core
         ctx.fillStyle = col;
-        ctx.globalAlpha = tgt.hit ? 0.85 : 0.25;
+        ctx.globalAlpha = tgt.hit || isWarn ? 0.85 : 0.25;
         ctx.shadowColor = col;
-        ctx.shadowBlur = tgt.hit ? 18 : 6;
+        ctx.shadowBlur = tgt.hit || isWarn ? 18 : 6;
         ctx.beginPath();
         ctx.arc(0, 0, tgt.hit ? 9 : 6, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
+
+        // Vertical temperature bar beside anode (shown when warm)
+        if (tgt.temp > 1) {
+          const bw = 6;
+          const bh = 42;
+          const bx = tgt.r + 8;
+          const by = -bh / 2;
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = "rgba(8, 12, 22, 0.85)";
+          ctx.fillRect(bx, by, bw, bh);
+          const fillH = bh * Math.min(1, ratio);
+          ctx.fillStyle = isWarn ? "#ff4d6d" : ratio > 0.4 ? COLORS.amber : COLORS.cyan;
+          ctx.fillRect(bx, by + (bh - fillH), bw, fillH);
+          ctx.strokeStyle = isWarn ? "#ff4d6d" : "rgba(255,255,255,0.28)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx, by, bw, bh);
+
+          if (isWarn) {
+            ctx.font = "bold 10px ui-monospace, Consolas, monospace";
+            ctx.fillStyle = "#ff4d6d";
+            ctx.textAlign = "left";
+            ctx.fillText(`${Math.round(tgt.temp)}°`, bx + 10, 3);
+          }
+        }
         ctx.restore();
       });
 
