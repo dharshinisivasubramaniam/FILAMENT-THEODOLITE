@@ -12,11 +12,16 @@
     const canvas = document.getElementById("game-canvas");
     const hud = document.getElementById("hud");
     const hudState = document.getElementById("hud-state");
+    const hudObjective = document.getElementById("hud-objective");
+    const hudTemp = document.getElementById("hud-temp");
     const hudScore = document.getElementById("hud-score");
     const hudEnergyPct = document.getElementById("hud-energy-pct");
     const hudEnergyBar = document.getElementById("hud-energy-bar");
     const hudMoves = document.getElementById("hud-moves");
     const hudFps = document.getElementById("hud-fps");
+    const hudBtnPause = document.getElementById("hud-btn-pause");
+    const hudBtnRestart = document.getElementById("hud-btn-restart");
+    const hudBtnHelp = document.getElementById("hud-btn-help");
 
     const overlayLoading = document.getElementById("overlay-loading");
     const overlayMenu = document.getElementById("overlay-menu");
@@ -87,8 +92,20 @@
     // Update lightweight HUD values on each frame
     Game.onFrame = (state) => {
       if (state.mode === STATES.PLAYING || state.mode === STATES.PAUSED) {
+        hudState.textContent = `L${state.level}`;
         hudScore.textContent = String(state.score);
         hudFps.textContent = String(state.fps);
+
+        if (Game.TheodoliteSystem) {
+          const ts = Game.TheodoliteSystem;
+          hudObjective.textContent = `${ts.alignedCount} / ${ts.targets.length}`;
+          const maxTemp = ts.targets.reduce((m, t) => Math.max(m, t.temp || 0), 0);
+          const rounded = Math.round(maxTemp);
+          hudTemp.textContent = `${rounded}°`;
+          hudTemp.style.color =
+            rounded >= 70 ? "#ff4d6d" : rounded >= 40 ? "#ffb020" : "#38f9d7";
+        }
+
         if (state.resources) {
           const pct = Math.max(0, Math.round((state.resources.energy / state.resources.maxEnergy) * 100));
           hudEnergyPct.textContent = `${pct}%`;
@@ -134,6 +151,9 @@
     btnResume.addEventListener("click", () => Game.Engine.togglePause());
     btnRestart.addEventListener("click", () => Game.Engine.startGame());
     btnMenu.addEventListener("click", () => Game.Engine.returnToMenu());
+    hudBtnPause.addEventListener("click", () => Game.Engine.togglePause());
+    hudBtnRestart.addEventListener("click", () => Game.Engine.startGame());
+    hudBtnHelp.addEventListener("click", () => openSubModal("instructions"));
     btnRetry.addEventListener("click", () => Game.Engine.startGame());
     btnFailMenu.addEventListener("click", () => Game.Engine.returnToMenu());
     btnNextLevel.addEventListener("click", () => {

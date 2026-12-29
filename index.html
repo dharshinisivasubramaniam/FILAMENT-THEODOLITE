@@ -11,11 +11,19 @@
     <div id="canvas-wrapper">
       <canvas id="game-canvas" aria-label="Filament Theodolite 2D Game Canvas"></canvas>
 
-      <!-- Minimal HUD Overlay -->
+      <!-- Minimal Non-Obstructive HUD Overlay -->
       <div id="hud" class="hud hidden" aria-live="polite">
         <div class="hud-group">
-          <span class="hud-label">STATE</span>
-          <span id="hud-state" class="hud-value">MENU</span>
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-state" class="hud-value">L1</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-label">OBJECTIVE</span>
+          <span id="hud-objective" class="hud-value">0 / 1</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-label">ANODE TEMP</span>
+          <span id="hud-temp" class="hud-value">0°</span>
         </div>
         <div class="hud-group">
           <span class="hud-label">SCORE</span>
@@ -31,10 +39,6 @@
           <span class="hud-label">MOVES</span>
           <span id="hud-moves" class="hud-value">12</span>
         </div>
-        <div class="hud-group">
-          <span class="hud-label">FPS</span>
-          <span id="hud-fps" class="hud-value">60</span>
-        </div>
         <div class="hud-group hud-levels">
           <span class="hud-label">SECTOR</span>
           <div class="level-btns">
@@ -43,6 +47,12 @@
             <button type="button" class="lvl-btn" data-level="3">3</button>
           </div>
         </div>
+        <div class="hud-actions">
+          <button id="hud-btn-pause" type="button" class="hud-icon-btn" title="Pause (P)">Pause</button>
+          <button id="hud-btn-restart" type="button" class="hud-icon-btn" title="Restart Sector">Restart</button>
+          <button id="hud-btn-help" type="button" class="hud-icon-btn" title="Instructions">?</button>
+        </div>
+        <span id="hud-fps" class="hidden">60</span>
       </div>
 
       <!-- Menu / Loading / Pause Overlays -->

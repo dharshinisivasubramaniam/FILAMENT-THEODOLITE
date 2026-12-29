@@ -160,6 +160,32 @@ body {
   color: #071219;
 }
 
+.hud-actions {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.hud-icon-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: rgba(10, 15, 24, 0.78);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.hud-icon-btn:hover {
+  border-color: #38f9d7;
+  background: rgba(56, 249, 215, 0.14);
+  color: #38f9d7;
+}
+
 /* Overlays */
 .overlay {
   position: absolute;
