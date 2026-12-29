@@ -95,16 +95,21 @@
       hudState.textContent = mode;
       syncLevelButtons(Game.State.data.level);
 
-      if (mode === STATES.LEVEL_COMPLETE && Game.lastCompletion) {
-        const c = Game.lastCompletion;
-        document.getElementById("stat-align").textContent = `+${c.alignmentScore}`;
-        document.getElementById("stat-energy").textContent = `+${c.energyBonus}`;
-        document.getElementById("stat-thermal").textContent = `+${c.thermalBonus}`;
-        document.getElementById("stat-moves").textContent = `+${c.moveBonus}`;
-        document.getElementById("stat-total").textContent = String(c.total);
-        document.getElementById("stat-best").textContent = c.isNewBest
-          ? `${c.best} ★ NEW`
-          : String(c.best);
+      if (mode === STATES.LEVEL_COMPLETE) {
+        if (Game.Audio) Game.Audio.playVictory();
+        if (Game.lastCompletion) {
+          const c = Game.lastCompletion;
+          document.getElementById("stat-align").textContent = `+${c.alignmentScore}`;
+          document.getElementById("stat-energy").textContent = `+${c.energyBonus}`;
+          document.getElementById("stat-thermal").textContent = `+${c.thermalBonus}`;
+          document.getElementById("stat-moves").textContent = `+${c.moveBonus}`;
+          document.getElementById("stat-total").textContent = String(c.total);
+          document.getElementById("stat-best").textContent = c.isNewBest
+            ? `${c.best} ★ NEW`
+            : String(c.best);
+        }
+      } else if (mode === STATES.GAME_OVER) {
+        if (Game.Audio) Game.Audio.playFail();
       }
     };
 
@@ -138,7 +143,13 @@
     };
 
     // Main menu & sub-modal bindings
-    btnStart.addEventListener("click", () => Game.Engine.startGame());
+    btnStart.addEventListener("click", () => {
+      if (Game.Audio) {
+        Game.Audio.startAmbience();
+        Game.Audio.playClick();
+      }
+      Game.Engine.startGame();
+    });
     btnLevels.addEventListener("click", () => openSubModal("levels"));
     btnInstructions.addEventListener("click", () => openSubModal("instructions"));
     btnSettings.addEventListener("click", () => openSubModal("settings"));
@@ -158,9 +169,11 @@
 
     settingVolume.addEventListener("input", () => {
       Game.State.data.settings.volume = Number(settingVolume.value) / 100;
+      if (Game.Audio) Game.Audio.syncVolume();
     });
     settingSfx.addEventListener("change", () => {
       Game.State.data.settings.sfx = settingSfx.checked;
+      if (Game.Audio) Game.Audio.syncVolume();
     });
     settingGlow.addEventListener("change", () => {
       Game.State.data.settings.glow = settingGlow.checked;
