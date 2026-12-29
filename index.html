@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Filament Theodolite — Phase 1</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-wrapper">
+      <canvas id="game-canvas" aria-label="Filament Theodolite 2D Game Canvas"></canvas>
+
+      <!-- Minimal HUD Overlay -->
+      <div id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-group">
+          <span class="hud-label">STATE</span>
+          <span id="hud-state" class="hud-value">MENU</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-group">
+          <span class="hud-label">FPS</span>
+          <span id="hud-fps" class="hud-value">60</span>
+        </div>
+      </div>
+
+      <!-- Menu / Loading / Pause Overlays -->
+      <div id="overlay-loading" class="overlay">
+        <div class="panel">
+          <h1>FILAMENT THEODOLITE</h1>
+          <p class="subtitle">Initializing systems &amp; assets…</p>
+          <div class="progress-track">
+            <div id="loading-bar" class="progress-fill"></div>
+          </div>
+          <p id="loading-status" class="status-text">0%</p>
+        </div>
+      </div>
+
+      <div id="overlay-menu" class="overlay hidden">
+        <div class="panel">
+          <h1>FILAMENT THEODOLITE</h1>
+          <p class="subtitle">Phase 1 · Project Setup &amp; Architecture</p>
+          <div class="btn-row">
+            <button id="btn-start" type="button" class="btn primary">Start</button>
+          </div>
+          <p class="hint">Press <strong>Enter</strong> or <strong>Space</strong> to start · <strong>P</strong> or <strong>Esc</strong> to pause</p>
+        </div>
+      </div>
+
+      <div id="overlay-paused" class="overlay hidden">
+        <div class="panel">
+          <h2>PAUSED</h2>
+          <div class="btn-row">
+            <button id="btn-resume" type="button" class="btn primary">Resume</button>
+            <button id="btn-restart" type="button" class="btn">Restart</button>
+            <button id="btn-menu" type="button" class="btn">Menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular game scripts (ordered by dependency, no bundler required) -->
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
