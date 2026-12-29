@@ -44,6 +44,7 @@
       { x: 540, y: 360, angle: -0.36, len: 112, kind: "bumper" },
       { x: 785, y: 280, angle: 0.34, len: 108, kind: "bumper" },
       { x: 345, y: 410, angle: 1.52, len: 105, kind: "solid" },
+      { x: 960, y: 390, angle: 1.48, len: 92, kind: "solid" },
     ],
     3: [
       { x: 495, y: 215, angle: 0.28, len: 118, kind: "bumper" },
@@ -152,6 +153,17 @@
       this.selectedIndex = this.units.length > 0 ? 0 : -1;
       this.dragging = false;
       this.dragValid = true;
+
+      // Apply per-sector resource budget (generous on L1, tighter on L2 & L3)
+      if (Game.State && Game.State.data && Game.State.data.resources) {
+        const moveCap = level === 1 ? 14 : level === 2 ? 10 : 8;
+        const energyCap = level === 1 ? 100 : level === 2 ? 85 : 75;
+        Game.State.data.resources.maxAdjustments = moveCap;
+        Game.State.data.resources.adjustments = moveCap;
+        Game.State.data.resources.maxEnergy = energyCap;
+        Game.State.data.resources.energy = energyCap;
+      }
+
       this.recomputeBeams();
       this.setFeedback(`SECTOR ${level} READY`, COLORS.cyan, 1.2);
     },
