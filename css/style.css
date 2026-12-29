@@ -243,11 +243,202 @@ body {
 }
 
 .btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #081218;
+  background: linear-gradient(135deg, #38f9d7, #3b82f6);
+  border-color: rgba(56, 249, 215, 0.7);
+  color: #061018;
+  box-shadow: 0 0 18px rgba(56, 249, 215, 0.28);
 }
 
 .btn.primary:hover {
-  background: var(--accent-hover);
+  background: linear-gradient(135deg, #6dfce4, #60a5fa);
+  box-shadow: 0 0 26px rgba(56, 249, 215, 0.48);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: rgba(142, 164, 191, 0.24);
+}
+
+.btn.ghost:hover {
+  color: var(--text-main);
+  border-color: rgba(255, 176, 32, 0.5);
+  background: rgba(255, 176, 32, 0.08);
+}
+
+/* Main Menu Layout */
+.menu-overlay {
+  background: radial-gradient(circle at 50% 42%, rgba(10, 18, 34, 0.45), rgba(4, 7, 14, 0.82));
+  backdrop-filter: blur(2px);
+}
+
+.menu-shell {
+  width: 100%;
+  max-width: 520px;
+  padding: 28px 32px;
+  text-align: center;
+  border-radius: 16px;
+  background: rgba(9, 15, 28, 0.72);
+  border: 1px solid rgba(56, 249, 215, 0.26);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.6),
+    inset 0 0 36px rgba(139, 92, 246, 0.12);
+}
+
+.logo-wrap {
+  margin-bottom: 10px;
+}
+
+.game-logo {
+  filter: drop-shadow(0 0 16px rgba(56, 249, 215, 0.35));
+  animation: logoPulse 4s ease-in-out infinite;
+}
+
+@keyframes logoPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 14px rgba(56, 249, 215, 0.32)); }
+  50% { transform: scale(1.04); filter: drop-shadow(0 0 24px rgba(255, 176, 32, 0.42)); }
+}
+
+.menu-title {
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--text-main);
+  text-shadow: 0 0 18px rgba(56, 249, 215, 0.28);
+  margin-bottom: 10px;
+}
+
+.menu-title span {
+  color: #ffb020;
+  text-shadow: 0 0 18px rgba(255, 176, 32, 0.4);
+}
+
+.menu-mission {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #b4c7dd;
+  margin: 0 auto 22px;
+  max-width: 410px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 280px;
+  margin: 0 auto;
+}
+
+.menu-btn {
+  width: 100%;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 13px;
+  padding: 11px 20px;
+  transition: transform 150ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.menu-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 249, 215, 0.65);
+  box-shadow: 0 0 18px rgba(56, 249, 215, 0.24);
+}
+
+/* Sub-Panels */
+.panel-wide {
+  max-width: 680px;
+}
+
+.sector-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.sector-card {
+  appearance: none;
+  text-align: left;
+  padding: 16px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(16, 26, 44, 0.85);
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 180ms ease;
+}
+
+.sector-card:hover {
+  transform: translateY(-3px);
+  border-color: #38f9d7;
+  box-shadow: 0 0 18px rgba(56, 249, 215, 0.24);
+}
+
+.sector-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #ffb020;
+}
+
+.sector-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.sector-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.info-list {
+  text-align: left;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #c5d6e8;
+}
+
+.info-list strong {
+  color: #38f9d7;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 14px;
+}
+
+.setting-row input[type="range"] {
+  width: 150px;
+  accent-color: #38f9d7;
+}
+
+.setting-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #38f9d7;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .sector-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .menu-shell {
+    padding: 22px 20px;
+  }
 }

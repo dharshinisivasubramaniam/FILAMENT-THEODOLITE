@@ -22,10 +22,38 @@
     const loadingStatus = document.getElementById("loading-status");
 
     const btnStart = document.getElementById("btn-start");
+    const btnLevels = document.getElementById("btn-levels");
+    const btnInstructions = document.getElementById("btn-instructions");
+    const btnSettings = document.getElementById("btn-settings");
+    const btnExit = document.getElementById("btn-exit");
     const btnResume = document.getElementById("btn-resume");
     const btnRestart = document.getElementById("btn-restart");
     const btnMenu = document.getElementById("btn-menu");
     const levelButtons = Array.from(document.querySelectorAll(".lvl-btn"));
+
+    const subModals = {
+      levels: document.getElementById("overlay-levels"),
+      instructions: document.getElementById("overlay-instructions"),
+      settings: document.getElementById("overlay-settings"),
+      exit: document.getElementById("overlay-exit"),
+    };
+
+    const settingVolume = document.getElementById("setting-volume");
+    const settingSfx = document.getElementById("setting-sfx");
+    const settingGlow = document.getElementById("setting-glow");
+
+    function closeAllSubModals() {
+      Object.values(subModals).forEach((el) => {
+        if (el) el.classList.add("hidden");
+      });
+    }
+
+    function openSubModal(key) {
+      closeAllSubModals();
+      if (subModals[key]) {
+        subModals[key].classList.remove("hidden");
+      }
+    }
 
     function syncLevelButtons(activeLevel) {
       levelButtons.forEach((btn) => {
@@ -36,6 +64,7 @@
 
     // Sync UI overlays whenever game state changes
     Game.onStateChange = (mode) => {
+      closeAllSubModals();
       overlayLoading.classList.toggle("hidden", mode !== STATES.LOADING);
       overlayMenu.classList.toggle("hidden", mode !== STATES.MENU);
       overlayPaused.classList.toggle("hidden", mode !== STATES.PAUSED);
@@ -52,8 +81,36 @@
       }
     };
 
-    // Button bindings
+    // Main menu & sub-modal bindings
     btnStart.addEventListener("click", () => Game.Engine.startGame());
+    btnLevels.addEventListener("click", () => openSubModal("levels"));
+    btnInstructions.addEventListener("click", () => openSubModal("instructions"));
+    btnSettings.addEventListener("click", () => openSubModal("settings"));
+    btnExit.addEventListener("click", () => openSubModal("exit"));
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => closeAllSubModals());
+    });
+
+    document.querySelectorAll("[data-select-level]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const lvl = Number(card.dataset.selectLevel);
+        Game.Engine.setLevel(lvl);
+        Game.Engine.startGame();
+      });
+    });
+
+    settingVolume.addEventListener("input", () => {
+      Game.State.data.settings.volume = Number(settingVolume.value) / 100;
+    });
+    settingSfx.addEventListener("change", () => {
+      Game.State.data.settings.sfx = settingSfx.checked;
+    });
+    settingGlow.addEventListener("change", () => {
+      Game.State.data.settings.glow = settingGlow.checked;
+    });
+
+    // Pause & HUD bindings
     btnResume.addEventListener("click", () => Game.Engine.togglePause());
     btnRestart.addEventListener("click", () => Game.Engine.startGame());
     btnMenu.addEventListener("click", () => Game.Engine.returnToMenu());

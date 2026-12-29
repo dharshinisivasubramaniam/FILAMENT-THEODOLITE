@@ -25,6 +25,13 @@
       level: 1,
       lives: 3,
 
+      // User settings
+      settings: {
+        volume: 0.7,
+        sfx: true,
+        glow: true,
+      },
+
       // Active viewport metadata (updated by Renderer)
       viewport: {
         width: Game.Config.LOGICAL_WIDTH,
