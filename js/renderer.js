@@ -69,8 +69,17 @@
       ctx.translate(offsetX, offsetY);
       ctx.scale(scale, scale);
 
-      this.drawGrid(ctx);
+      if (Game.Environment) {
+        Game.Environment.renderBackground(ctx, state);
+      } else {
+        this.drawGrid(ctx);
+      }
+
       this.drawReticle(ctx, state.reticle, state.time);
+
+      if (Game.Environment) {
+        Game.Environment.renderForeground(ctx, state);
+      }
       this.drawCornerMarks(ctx);
 
       ctx.restore();

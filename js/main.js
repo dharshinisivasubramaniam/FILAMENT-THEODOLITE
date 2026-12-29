@@ -25,6 +25,14 @@
     const btnResume = document.getElementById("btn-resume");
     const btnRestart = document.getElementById("btn-restart");
     const btnMenu = document.getElementById("btn-menu");
+    const levelButtons = Array.from(document.querySelectorAll(".lvl-btn"));
+
+    function syncLevelButtons(activeLevel) {
+      levelButtons.forEach((btn) => {
+        const lvl = Number(btn.dataset.level);
+        btn.classList.toggle("active", lvl === activeLevel);
+      });
+    }
 
     // Sync UI overlays whenever game state changes
     Game.onStateChange = (mode) => {
@@ -40,6 +48,7 @@
       if (state.mode === STATES.PLAYING || state.mode === STATES.PAUSED) {
         hudScore.textContent = String(state.score);
         hudFps.textContent = String(state.fps);
+        syncLevelButtons(state.level);
       }
     };
 
@@ -48,6 +57,11 @@
     btnResume.addEventListener("click", () => Game.Engine.togglePause());
     btnRestart.addEventListener("click", () => Game.Engine.startGame());
     btnMenu.addEventListener("click", () => Game.Engine.returnToMenu());
+    levelButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        Game.Engine.setLevel(Number(btn.dataset.level));
+      });
+    });
 
     // Initialize engine & assets
     Game.Engine.init(canvas, {

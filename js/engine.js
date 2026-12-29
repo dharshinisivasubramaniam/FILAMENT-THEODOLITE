@@ -95,9 +95,19 @@
       this._rafId = requestAnimationFrame((ts) => this._tick(ts));
     },
 
+    setLevel(level) {
+      const clamped = Math.max(1, Math.min(3, level));
+      Game.State.data.level = clamped;
+    },
+
     _update(dt) {
       const state = Game.State.data;
       const input = Game.Input;
+
+      // Allow quick level preview across all three lab sectors (keys 1, 2, 3)
+      if (input.wasPressed("Digit1")) this.setLevel(1);
+      if (input.wasPressed("Digit2")) this.setLevel(2);
+      if (input.wasPressed("Digit3")) this.setLevel(3);
 
       // Global shortcut handling
       if (state.mode === STATES.MENU) {
