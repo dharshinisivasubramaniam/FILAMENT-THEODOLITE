@@ -110,6 +110,21 @@
         }
       } else if (mode === STATES.GAME_OVER) {
         if (Game.Audio) Game.Audio.playFail();
+        const titleEl = document.getElementById("gameover-title");
+        const msgEl = document.getElementById("gameover-msg");
+        const energyOut =
+          Game.State.data.resources && Game.State.data.resources.energy <= 0;
+        if (titleEl && msgEl) {
+          if (energyOut) {
+            titleEl.textContent = "ENERGY DEPLETED";
+            msgEl.textContent =
+              "Laboratory energy reserves reached zero. Align targets more efficiently to preserve power.";
+          } else {
+            titleEl.textContent = "ANODE OVERHEAT";
+            msgEl.textContent =
+              "A glass anode exceeded its safe thermal threshold. Redirect or pause the laser beam to prevent failure.";
+          }
+        }
       }
     };
 
