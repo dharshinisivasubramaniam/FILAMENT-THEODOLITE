@@ -75,6 +75,10 @@
         this.drawGrid(ctx);
       }
 
+      if (Game.TheodoliteSystem) {
+        Game.TheodoliteSystem.render(ctx, state);
+      }
+
       this.drawReticle(ctx, state.reticle, state.time);
 
       if (Game.Environment) {

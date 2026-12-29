@@ -177,9 +177,12 @@
         this.drawPlatform(ctx, plat, t);
       });
 
-      layout.theodolites.forEach((theo, idx) => {
-        this.drawTheodolite(ctx, theo, theme, t + idx * 0.7);
-      });
+      // Interactive theodolites are rendered by Game.TheodoliteSystem when active
+      if (!Game.TheodoliteSystem) {
+        layout.theodolites.forEach((theo, idx) => {
+          this.drawTheodolite(ctx, theo, theme, t + idx * 0.7);
+        });
+      }
     },
 
     /** Render foreground motes and laboratory vignette. */

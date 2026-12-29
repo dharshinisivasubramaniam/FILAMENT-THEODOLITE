@@ -14,7 +14,10 @@
       x: Game.Config.LOGICAL_WIDTH / 2,
       y: Game.Config.LOGICAL_HEIGHT / 2,
       down: false,
+      justPressed: false,
+      justReleased: false,
       inside: false,
+      wheelDelta: 0,
     },
     _bound: false,
     _canvas: null,
@@ -33,6 +36,7 @@
         canvas.addEventListener("pointerdown", this._onPointerDown);
         canvas.addEventListener("pointerup", this._onPointerUp);
         canvas.addEventListener("pointerleave", this._onPointerLeave);
+        canvas.addEventListener("wheel", this._onWheel, { passive: false });
       }
     },
 
@@ -49,12 +53,16 @@
         this._canvas.removeEventListener("pointerdown", this._onPointerDown);
         this._canvas.removeEventListener("pointerup", this._onPointerUp);
         this._canvas.removeEventListener("pointerleave", this._onPointerLeave);
+        this._canvas.removeEventListener("wheel", this._onWheel);
       }
     },
 
     /** Call at the end of each frame to clear one-shot key presses. */
     endFrame() {
       this.justPressed.clear();
+      this.pointer.justPressed = false;
+      this.pointer.justReleased = false;
+      this.pointer.wheelDelta = 0;
     },
 
     isDown(code) {
@@ -66,7 +74,7 @@
     },
 
     _onKeyDown: (e) => {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(e.code)) {
         e.preventDefault();
       }
       if (!Input.keys.has(e.code)) {
@@ -101,16 +109,27 @@
 
     _onPointerDown: (e) => {
       Input._updatePointerCoords(e);
+      if (!Input.pointer.down) {
+        Input.pointer.justPressed = true;
+      }
       Input.pointer.down = true;
     },
 
     _onPointerUp: () => {
+      if (Input.pointer.down) {
+        Input.pointer.justReleased = true;
+      }
       Input.pointer.down = false;
     },
 
     _onPointerLeave: () => {
       Input.pointer.inside = false;
       Input.pointer.down = false;
+    },
+
+    _onWheel: (e) => {
+      e.preventDefault();
+      Input.pointer.wheelDelta += Math.sign(e.deltaY);
     },
   };
 

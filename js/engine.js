@@ -25,6 +25,9 @@
 
       return Game.Assets.loadAll(ASSETS, callbacks.onLoadProgress).then(() => {
         state.initialized = true;
+        if (Game.TheodoliteSystem) {
+          Game.TheodoliteSystem.loadLevel(state.level);
+        }
         Game.State.setMode(STATES.MENU);
         this.startLoop();
       });
@@ -46,7 +49,12 @@
     },
 
     startGame() {
+      const currentLevel = Game.State.data.level;
       Game.State.resetSession();
+      Game.State.data.level = currentLevel;
+      if (Game.TheodoliteSystem) {
+        Game.TheodoliteSystem.loadLevel(currentLevel);
+      }
       Game.State.setMode(STATES.PLAYING);
     },
 
@@ -98,6 +106,9 @@
     setLevel(level) {
       const clamped = Math.max(1, Math.min(3, level));
       Game.State.data.level = clamped;
+      if (Game.TheodoliteSystem) {
+        Game.TheodoliteSystem.loadLevel(clamped);
+      }
     },
 
     _update(dt) {
@@ -128,19 +139,17 @@
         return;
       }
 
-      // Active gameplay update (Phase 1 placeholder heartbeat)
+      // Active gameplay update
       state.time += dt;
       state.reticle.angle += dt * 0.8;
 
-      const speed = 320;
-      if (input.isDown("ArrowLeft") || input.isDown("KeyA")) state.reticle.x -= speed * dt;
-      if (input.isDown("ArrowRight") || input.isDown("KeyD")) state.reticle.x += speed * dt;
-      if (input.isDown("ArrowUp") || input.isDown("KeyW")) state.reticle.y -= speed * dt;
-      if (input.isDown("ArrowDown") || input.isDown("KeyS")) state.reticle.y += speed * dt;
+      if (Game.TheodoliteSystem) {
+        Game.TheodoliteSystem.update(dt, input, state.level);
+      }
 
       if (input.pointer.inside) {
-        state.reticle.x += (input.pointer.x - state.reticle.x) * Math.min(1, dt * 10);
-        state.reticle.y += (input.pointer.y - state.reticle.y) * Math.min(1, dt * 10);
+        state.reticle.x += (input.pointer.x - state.reticle.x) * Math.min(1, dt * 14);
+        state.reticle.y += (input.pointer.y - state.reticle.y) * Math.min(1, dt * 14);
       }
 
       // Keep reticle inside logical bounds
