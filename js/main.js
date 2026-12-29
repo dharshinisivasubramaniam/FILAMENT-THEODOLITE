@@ -46,12 +46,12 @@
     const btnCompleteMenu = document.getElementById("btn-complete-menu");
     const levelButtons = Array.from(document.querySelectorAll(".lvl-btn"));
 
-    const subModals = {
-      levels: document.getElementById("overlay-levels"),
-      instructions: document.getElementById("overlay-instructions"),
-      settings: document.getElementById("overlay-settings"),
-      exit: document.getElementById("overlay-exit"),
-    };
+    // const subModals = {
+    //   levels: document.getElementById("overlay-levels"),
+    //   instructions: document.getElementById("overlay-instructions"),
+    //   settings: document.getElementById("overlay-settings"),
+    //   exit: document.getElementById("overlay-exit"),
+    // };
 
     const settingVolume = document.getElementById("setting-volume");
     const settingSfx = document.getElementById("setting-sfx");
