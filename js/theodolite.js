@@ -59,51 +59,17 @@
     return Math.max(min, Math.min(max, angle));
   }
 
+  // Delegate geometric intersections to Game.Collision when loaded
   function rayCircleIntersect(ox, oy, dx, dy, cx, cy, r) {
-    const fx = ox - cx;
-    const fy = oy - cy;
-    const b = 2 * (fx * dx + fy * dy);
-    const c = fx * fx + fy * fy - r * r;
-    const disc = b * b - 4 * c;
-    if (disc < 0) return -1;
-    const t = (-b - Math.sqrt(disc)) / 2;
-    return t >= 0 ? t : -1;
+    return Game.Collision.rayCircle(ox, oy, dx, dy, cx, cy, r);
   }
 
-  /** Ray-segment intersection for optical mirror reflection. */
   function raySegmentIntersect(ox, oy, dx, dy, x1, y1, x2, y2) {
-    const sx = x2 - x1;
-    const sy = y2 - y1;
-    const denom = dx * sy - dy * sx;
-    if (Math.abs(denom) < 1e-6) return null;
-
-    const qx = x1 - ox;
-    const qy = y1 - oy;
-    const t = (qx * sy - qy * sx) / denom;
-    const u = (qx * dy - qy * dx) / denom;
-
-    if (t > 0.5 && u >= 0 && u <= 1) {
-      // Unit normal perpendicular to mirror segment
-      const len = Math.hypot(sx, sy) || 1;
-      let nx = -sy / len;
-      let ny = sx / len;
-      // Flip normal to face incoming ray
-      if (dx * nx + dy * ny > 0) {
-        nx = -nx;
-        ny = -ny;
-      }
-      return { t, nx, ny };
-    }
-    return null;
+    return Game.Collision.raySegment(ox, oy, dx, dy, x1, y1, x2, y2);
   }
 
-  /** Law of reflection: r = d - 2(d · n)n */
   function reflectVector(dx, dy, nx, ny) {
-    const dot = dx * nx + dy * ny;
-    return {
-      dx: dx - 2 * dot * nx,
-      dy: dy - 2 * dot * ny,
-    };
+    return Game.Collision.reflect(dx, dy, nx, ny);
   }
 
   const TheodoliteSystem = {
