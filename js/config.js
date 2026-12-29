@@ -75,6 +75,15 @@
       },
     ]),
 
+    // Limited energy & component adjustment resources
+    RESOURCES: Object.freeze({
+      MAX_ENERGY: 100,
+      BASE_DRAIN: 1.5, // energy/sec baseline while operating
+      LOCK_DRAIN: 3.5, // extra energy/sec per active target lock
+      LOW_ENERGY_RATIO: 0.25,
+      MAX_ADJUSTMENTS: 12,
+    }),
+
     // Glass anode thermal limits (configurable)
     ANODE_HEAT: Object.freeze({
       MAX_TEMP: 100,

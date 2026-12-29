@@ -389,11 +389,16 @@
         if (hit !== -1) {
           this.selectedIndex = hit;
           const u = this.units[hit];
-          this.dragging = true;
-          this.dragValid = true;
-          this.lastValid = { x: u.x, y: u.y };
-          this.dragOffset = { x: u.x - input.pointer.x, y: u.y - input.pointer.y };
-          this.setFeedback(`MOVING #${u.id}`, COLORS.amber, 0.7);
+          const res = Game.State.data.resources;
+          if (res && res.adjustments <= 0) {
+            this.setFeedback("NO ADJUSTMENTS LEFT", "#ff5c77", 1.1);
+          } else {
+            this.dragging = true;
+            this.dragValid = true;
+            this.lastValid = { x: u.x, y: u.y };
+            this.dragOffset = { x: u.x - input.pointer.x, y: u.y - input.pointer.y };
+            this.setFeedback(`MOVING #${u.id}`, COLORS.amber, 0.7);
+          }
         }
       }
 
@@ -419,7 +424,14 @@
         if (u) {
           const check = this.validatePlacement(u.x, u.y, this.selectedIndex, level);
           if (check.valid) {
+            const moved = Math.hypot(u.x - this.lastValid.x, check.snappedY - this.lastValid.y) > 4;
             u.y = check.snappedY;
+            if (moved && Game.State.data.resources) {
+              Game.State.data.resources.adjustments = Math.max(
+                0,
+                Game.State.data.resources.adjustments - 1
+              );
+            }
             this.setFeedback(`PLACED #${u.id}`, COLORS.cyan, 0.9);
           } else {
             u.x = this.lastValid.x;
@@ -497,6 +509,23 @@
 
       if (anyWarning && this.feedback.timer <= 0.1) {
         this.setFeedback("THERMAL WARNING", "#ff7b00", 0.35);
+      }
+
+      // Continuous energy consumption tracking
+      const resCfg = Game.Config.RESOURCES;
+      const res = Game.State.data.resources;
+      if (res) {
+        const drain = (resCfg.BASE_DRAIN + this.alignedCount * resCfg.LOCK_DRAIN) * dt;
+        res.energy = Math.max(0, res.energy - drain);
+        const ratio = res.energy / res.maxEnergy;
+        if (ratio <= resCfg.LOW_ENERGY_RATIO && ratio > 0 && this.feedback.timer <= 0.1) {
+          this.setFeedback("LOW ENERGY", "#ff9e1b", 0.35);
+        } else if (res.energy <= 0) {
+          this.setFeedback("ENERGY DEPLETED", "#ff4d6d", 1.6);
+          if (Game.State && Game.Config.STATES) {
+            Game.State.setMode(Game.Config.STATES.GAME_OVER);
+          }
+        }
       }
     },
 

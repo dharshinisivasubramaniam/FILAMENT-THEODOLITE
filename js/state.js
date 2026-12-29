@@ -25,6 +25,14 @@
       level: 1,
       lives: 3,
 
+      // Resource management
+      resources: {
+        energy: Game.Config.RESOURCES.MAX_ENERGY,
+        maxEnergy: Game.Config.RESOURCES.MAX_ENERGY,
+        adjustments: Game.Config.RESOURCES.MAX_ADJUSTMENTS,
+        maxAdjustments: Game.Config.RESOURCES.MAX_ADJUSTMENTS,
+      },
+
       // User settings
       settings: {
         volume: 0.7,
@@ -60,6 +68,7 @@
       this.data.score = fresh.score;
       this.data.level = fresh.level;
       this.data.lives = fresh.lives;
+      this.data.resources = { ...fresh.resources };
       this.data.reticle = fresh.reticle;
     },
 

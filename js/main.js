@@ -13,6 +13,9 @@
     const hud = document.getElementById("hud");
     const hudState = document.getElementById("hud-state");
     const hudScore = document.getElementById("hud-score");
+    const hudEnergyPct = document.getElementById("hud-energy-pct");
+    const hudEnergyBar = document.getElementById("hud-energy-bar");
+    const hudMoves = document.getElementById("hud-moves");
     const hudFps = document.getElementById("hud-fps");
 
     const overlayLoading = document.getElementById("overlay-loading");
@@ -81,6 +84,14 @@
       if (state.mode === STATES.PLAYING || state.mode === STATES.PAUSED) {
         hudScore.textContent = String(state.score);
         hudFps.textContent = String(state.fps);
+        if (state.resources) {
+          const pct = Math.max(0, Math.round((state.resources.energy / state.resources.maxEnergy) * 100));
+          hudEnergyPct.textContent = `${pct}%`;
+          hudEnergyBar.style.width = `${pct}%`;
+          hudEnergyBar.style.backgroundColor =
+            pct <= 25 ? "#ff4d6d" : pct <= 50 ? "#ffb020" : "#38f9d7";
+          hudMoves.textContent = `${state.resources.adjustments}/${state.resources.maxAdjustments}`;
+        }
         syncLevelButtons(state.level);
       }
     };
