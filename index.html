@@ -204,7 +204,15 @@
       <div id="overlay-level-complete" class="overlay hidden">
         <div class="panel">
           <h2 style="color: #38f9d7;">SECTOR ALIGNED</h2>
-          <p class="subtitle">Reflected laser route locked. The vacuum-tube equilibrium for this sector is restored.</p>
+          <p class="subtitle">Reflected laser route locked. Equilibrium restored.</p>
+          <div id="complete-stats" class="stats-grid">
+            <div class="stat-row"><span>Alignment</span><strong id="stat-align">0</strong></div>
+            <div class="stat-row"><span>Energy Efficiency</span><strong id="stat-energy">0</strong></div>
+            <div class="stat-row"><span>Thermal Management</span><strong id="stat-thermal">0</strong></div>
+            <div class="stat-row"><span>Move Bonus</span><strong id="stat-moves">0</strong></div>
+            <div class="stat-row stat-total"><span>Total Score</span><strong id="stat-total">0</strong></div>
+            <div class="stat-row"><span>Sector Best</span><strong id="stat-best">0</strong></div>
+          </div>
           <div class="btn-row">
             <button id="btn-next-level" type="button" class="btn primary">Next Sector</button>
             <button id="btn-complete-retry" type="button" class="btn">Replay</button>
@@ -229,6 +237,7 @@
 
   <!-- Modular game scripts (ordered by dependency, no bundler required) -->
   <script src="js/config.js"></script>
+  <script src="js/progress.js"></script>
   <script src="js/state.js"></script>
   <script src="js/assets.js"></script>
   <script src="js/input.js"></script>

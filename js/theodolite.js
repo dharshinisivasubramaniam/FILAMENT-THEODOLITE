@@ -462,6 +462,21 @@
       // Complete level when all sector targets are aligned
       if (this.targets.length > 0 && this.alignedCount === this.targets.length) {
         this.setFeedback("SECTOR ALIGNED — COMPLETE!", "#38f9d7", 2.0);
+        if (Game.Progress) {
+          const res = Game.State.data.resources || { energy: 0, maxEnergy: 100, adjustments: 0 };
+          const peakRatio = this.targets.reduce(
+            (m, tgt) => Math.max(m, tgt.temp / Math.max(1, tgt.maxTemp)),
+            0
+          );
+          Game.lastCompletion = Game.Progress.recordCompletion(level, {
+            aligned: this.alignedCount,
+            energy: res.energy,
+            maxEnergy: res.maxEnergy,
+            peakTempRatio: peakRatio,
+            movesLeft: res.adjustments,
+          });
+          Game.State.data.score = Game.lastCompletion.total;
+        }
         if (Game.State && Game.Config.STATES) {
           Game.State.setMode(Game.Config.STATES.LEVEL_COMPLETE);
         }

@@ -468,6 +468,47 @@ body {
   font-size: 14px;
 }
 
+.sector-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stats-grid {
+  text-align: left;
+  background: rgba(8, 13, 24, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.stat-row strong {
+  font-family: var(--font-mono);
+  color: #38f9d7;
+}
+
+.stat-total {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 6px;
+  margin-top: 2px;
+  color: var(--text-main);
+  font-weight: 700;
+}
+
+.stat-total strong {
+  color: #ffb020;
+}
+
 .setting-row input[type="range"] {
   width: 150px;
   accent-color: #38f9d7;

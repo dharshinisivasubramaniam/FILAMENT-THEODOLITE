@@ -75,6 +75,12 @@
         const lvl = Number(btn.dataset.level);
         btn.classList.toggle("active", lvl === activeLevel);
       });
+      document.querySelectorAll("[data-select-level]").forEach((card) => {
+        const lvl = Number(card.dataset.selectLevel);
+        const unlocked = !Game.Progress || Game.Progress.isUnlocked(lvl);
+        card.classList.toggle("locked", !unlocked);
+        card.disabled = !unlocked;
+      });
     }
 
     // Sync UI overlays whenever game state changes
@@ -87,6 +93,19 @@
       overlayGameOver.classList.toggle("hidden", mode !== STATES.GAME_OVER);
       hud.classList.toggle("hidden", mode !== STATES.PLAYING && mode !== STATES.PAUSED);
       hudState.textContent = mode;
+      syncLevelButtons(Game.State.data.level);
+
+      if (mode === STATES.LEVEL_COMPLETE && Game.lastCompletion) {
+        const c = Game.lastCompletion;
+        document.getElementById("stat-align").textContent = `+${c.alignmentScore}`;
+        document.getElementById("stat-energy").textContent = `+${c.energyBonus}`;
+        document.getElementById("stat-thermal").textContent = `+${c.thermalBonus}`;
+        document.getElementById("stat-moves").textContent = `+${c.moveBonus}`;
+        document.getElementById("stat-total").textContent = String(c.total);
+        document.getElementById("stat-best").textContent = c.isNewBest
+          ? `${c.best} ★ NEW`
+          : String(c.best);
+      }
     };
 
     // Update lightweight HUD values on each frame
